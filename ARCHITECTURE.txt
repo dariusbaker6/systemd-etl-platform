@@ -1,0 +1,43 @@
+
+# Solana ETL Platform – Architecture Diagram (ASCII)
+
+```
+        +--------------------+       +--------------------+
+        |  Providers         |       |   Websocket Stream |
+        | (Helius/Covalent)  |       |   (ws.py)          |
+        +--------+-----------+       +---------+----------+
+                 |                             |
+                 v                             v
+        +--------------------+       +--------------------+
+        | tx.py (oneshot)    |       | Raw frames to S3   |
+        | normalises data    |       | (replayable)       |
+        +--------+-----------+       +--------------------+
+                 |
+                 v
+        +--------------------+
+        | features table     |
+        | minute‑level state |
+        +--------+-----------+
+                 |
+                 v
+        +--------------------+
+        | score_minute.py    |
+        | derives scores     |
+        +--------+-----------+
+                 |
+                 v
+        +--------------------+
+        | token_state table  |
+        | signals table      |
+        +--------+-----------+
+                 |
+                 v
+        +--------------------+
+        | Consumers          |
+        | • Hedge fund feed  |
+        | • Retail feed      |
+        +--------------------+
+
+```
+
+The diagram shows how on‑chain providers and the optional websocket stream feed `tx.py` to normalise data.  Features are stored for short windows, then scored by `score_minute.py`, which writes to `token_state` and `signals`.  Consumers read events, aggregates and signals from Postgres or pick up raw streams from S3.
